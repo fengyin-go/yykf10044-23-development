@@ -57,3 +57,36 @@ export function resetRows(key: string): EntryRow[] {
 export function storageKey(): string {
   return STORAGE_KEY
 }
+
+/**
+ * 同一 localStorage 键内的「非表格」状态槽位（测高轮次聚合）。
+ * 这样清掉 nursery-marker:entries 一项时，轮次场景也一起回到播种数据。
+ */
+export const HEIGHT_ROUND_SLOT = '__heightRound__'
+
+/** 重新从 localStorage 读取并刷新内存缓存（跨标签页 storage 事件用）。 */
+export function refreshPersistentCache(): Record<string, EntryRow[]> {
+  cache = readStorage()
+  return cache
+}
+
+/** 读取一个状态槽位；不存在时用 fallback 播种并立即落盘。 */
+export function readSlot<T>(slot: string, fallback: () => T): T {
+  const state = allRows() as unknown as Record<string, unknown>
+  const existing = state[slot]
+  if (existing && typeof existing === 'object') {
+    return existing as T
+  }
+  const seeded = fallback()
+  writeSlot(slot, seeded)
+  return seeded
+}
+
+/** 写入一个状态槽位，保留同一键下的所有模块表格数据。 */
+export function writeSlot<T>(slot: string, value: T): void {
+  const next = { ...allRows(), [slot]: value }
+  cache = next as Record<string, EntryRow[]>
+  if (typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  }
+}

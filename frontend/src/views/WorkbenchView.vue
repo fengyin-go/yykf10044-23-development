@@ -15,6 +15,13 @@
       </div>
     </header>
 
+    <HeightRoundPanel v-if="moduleKey === 'growth'" />
+    <PhotoTodoPanel v-else-if="moduleKey === 'photo'" />
+
+    <div class="hr-legacy-divider" v-if="moduleKey === 'growth' || moduleKey === 'photo'">
+      <span>通用{{ meta.name }}记录清单（原有登记 / 筛选 / 流转仍可用）</span>
+    </div>
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -94,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import {
   createEntry,
@@ -104,6 +111,8 @@ import {
   runAction as applyAction,
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
+import HeightRoundPanel from '@/components/height/HeightRoundPanel.vue'
+import PhotoTodoPanel from '@/components/height/PhotoTodoPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -190,5 +199,13 @@ async function reload() {
   }
 }
 
-onMounted(reload)
+onMounted(() => {
+  void reload()
+  // 测高补证待办同步进 photo 行后，刷新下方通用清单。
+  window.addEventListener('nursery:photo-rows-changed', reload)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('nursery:photo-rows-changed', reload)
+})
 </script>

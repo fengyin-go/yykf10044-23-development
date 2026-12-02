@@ -1,5 +1,20 @@
 <template>
   <section class="page">
+    <div v-if="hrAlert" class="hr-overview-alert" data-testid="overview-hr-alert" :data-status="hrAlert.status">
+      <div class="hr-overview-text">
+        <strong>测高续办提醒：{{ hrAlert.plantCode }} 的标尺补证待办{{ hrAlert.status === 'open' ? '待领取' : hrAlert.status === 'done' ? '已办结' : '处理中' }}</strong>
+        <span>
+          未完测高交班号 <code>{{ hrAlert.handoverCode }}</code>
+          ｜N6 两笔来源：31 厘米（周野·未确认断点）与 33 厘米（陈禾·迟到复测，照片未传完），当前唯一采用
+          {{ currentAdopted ? `${currentAdopted.valueCm} 厘米` : '—' }}
+        </span>
+      </div>
+      <div class="hr-overview-actions">
+        <RouterLink class="btn primary" data-testid="overview-go-photo" to="/photo-evidence">去拍照处理 N6</RouterLink>
+        <RouterLink class="btn" data-testid="overview-go-round" to="/height-round">测高续办轮次</RouterLink>
+      </div>
+    </div>
+
     <header class="page-head">
       <div>
         <h2>运营概览</h2>
@@ -38,10 +53,25 @@
 import { computed, onMounted, ref } from 'vue'
 
 import { loadOverview } from '@/api/local-service'
+import { roundRef } from '@/api/height-service'
+import * as HR from '@/domain/height-round'
 import type { OverviewResult } from '@/data/types'
 
 const cards = ref<OverviewResult['cards']>([])
 const moduleRows = ref<OverviewResult['modules']>([])
+
+const round = roundRef
+const hrTodo = computed(() => round.value.todos.find((todo) => todo.plantCode === 'N6') ?? null)
+const hrAlert = computed(() =>
+  hrTodo.value
+    ? {
+        plantCode: hrTodo.value.plantCode,
+        handoverCode: hrTodo.value.handoverCode,
+        status: hrTodo.value.status,
+      }
+    : null,
+)
+const currentAdopted = computed(() => HR.adoptedReading(HR.getPlant(round.value, 'N6')))
 
 function refresh() {
   const payload = loadOverview()
